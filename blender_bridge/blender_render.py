@@ -85,7 +85,7 @@ def ffmpeg_path():
     if not exe: raise RuntimeError("FFmpeg was not found in PATH. Install FFmpeg and reopen the bridge terminal.")
     return exe
 def encode_frames(prefix,frames,path):
-    cmd=[ffmpeg_path(),"-y","-framerate","12","-start_number","1","-i",prefix+"%04d.png","-frames:v",str(frames),"-c:v","libx264","-preset","ultrafast","-pix_fmt","yuv420p","-movflags","+faststart",path]
+    cmd=[ffmpeg_path(),"-y","-framerate","12","-start_number","1","-i",prefix+"%04d.png","-frames:v",str(frames),"-vf","pad=ceil(iw/2)*2:ceil(ih/2)*2","-c:v","libx264","-preset","ultrafast","-pix_fmt","yuv420p","-movflags","+faststart",path]
     subprocess.run(cmd,check=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
 def render_scene(item,index,ratio,path):
     clear(); scene=bpy.context.scene; scene.render.engine="BLENDER_EEVEE"; scene.render.fps=12
@@ -109,7 +109,7 @@ def main():
     concat=os.path.join(folder,"clips.txt")
     with open(concat,"w",encoding="utf-8") as f:
         for path,frames in clips:
-            f.write("file '%s'\\n"%os.path.abspath(path).replace("\\\\","/").replace("'","'\\\\''"))
+            f.write("file '%s'\n" % os.path.abspath(path).replace("\\", "/").replace("'", "'\\''"))
     subprocess.run([ffmpeg_path(),"-y","-f","concat","-safe","0","-i",concat,"-c","copy","-movflags","+faststart",out],check=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     print("CINE_PROGRESS 100",flush=True)
 if __name__=="__main__": main()
