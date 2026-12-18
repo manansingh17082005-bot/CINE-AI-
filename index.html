@@ -515,6 +515,48 @@ async function renderAnimatedFilm(){
  requestAnimationFrame(frame)
 }
 
+
+/* CINE AI local Blender engine: optional localhost bridge for actual Blender MP4 renders. */
+(function installBlenderBridge(){
+ const button=document.createElement('button');
+ button.id='renderWithBlender'; button.className='primary';
+ button.textContent='🎬 Render with Blender';
+ button.style.cssText='width:100%;padding:14px;font-size:16px;margin-top:10px;background:#62d5a5;border-color:#62d5a5;color:#10231b';
+ const status=document.createElement('div'); status.id='blenderBridgeStatus'; status.className='small'; status.style.cssText='margin-top:9px;white-space:pre-wrap';
+ const output=document.createElement('div'); output.id='blenderBridgeOutput'; output.style.marginTop='12px';
+ $('renderFilm').insertAdjacentElement('afterend',button);
+ button.insertAdjacentElement('afterend',status); status.insertAdjacentElement('afterend',output);
+ const base='http://127.0.0.1:8765';
+ button.addEventListener('click',async()=>{
+  if(!storyboard?.scenes?.length){status.textContent='Generate your storyboard with Ollama first.';return}
+  button.disabled=true; output.replaceChildren(); status.textContent='Checking your local Blender bridge…';
+  try{
+   const health=await fetch(base+'/health',{cache:'no-store'});
+   if(!health.ok)throw new Error('Bridge responded with HTTP '+health.status);
+   const h=await health.json();
+   if(!h.blender_found)throw new Error('Bridge is running, but Blender was not found. Check BLENDER_EXE in blender_bridge/README.md.');
+   status.textContent='Connected to Blender. Sending '+storyboard.scenes.length+' scenes…';
+   const response=await fetch(base+'/render',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...storyboard,aspect_ratio:$('ratio').value})});
+   const submitted=await response.json(); if(!response.ok)throw new Error(submitted.error||'Render request failed.');
+   const job=submitted.job_id; let done=false;
+   while(!done){
+    await new Promise(resolve=>setTimeout(resolve,2500));
+    const check=await fetch(base+'/jobs/'+encodeURIComponent(job),{cache:'no-store'});
+    const data=await check.json(); if(!check.ok)throw new Error(data.error||'Could not read render status.');
+    status.textContent=(data.message||data.status||'Rendering')+(data.progress!=null?' · '+data.progress+'%':'');
+    if(data.status==='error')throw new Error((data.message||'Blender render failed.')+(data.log?'\n\n'+data.log:''));
+    if(data.status==='done'){
+     const url=base+data.video;
+     const video=document.createElement('video'); video.controls=true; video.playsInline=true; video.src=url; video.style.cssText='width:100%;max-height:480px;border-radius:12px;background:#10141d';
+     const link=document.createElement('a'); link.href=url; link.download=(storyboard.title||'cine-ai-film').replace(/[^a-z0-9_-]+/gi,'-')+'.mp4'; link.textContent='Download Blender MP4'; link.className='primary'; link.style.cssText='display:inline-block;padding:12px 16px;border-radius:10px;text-decoration:none;margin-top:10px;color:#10231b';
+     output.append(video,document.createElement('br'),link); status.textContent='Blender render complete.'; done=true;
+    }
+   }
+  }catch(error){status.textContent='Blender render unavailable: '+error.message+'\nStart the local bridge with py server.py inside the blender_bridge folder. See blender_bridge/README.md.';}
+  finally{button.disabled=false;}
+ });
+})();
+
 function download(){if(!storyboard){alert('Create a movie plan first.');return}const blob=new Blob([JSON.stringify(storyboard,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='cine-ai-storyboard.json';a.click();URL.revokeObjectURL(url)}
 $('maharanaPreset').onclick=()=>{
  $('storyMode').value='historical';
