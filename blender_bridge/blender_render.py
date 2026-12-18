@@ -240,7 +240,7 @@ def main():
     print("CINE_PROGRESS 84",flush=True)
     wav=make_narration_wav(items,folder,data.get("language","English"))
     if wav:
-        subprocess.run([ffmpeg_path(),"-y","-i",silent,"-i",wav,"-map","0:v:0","-map","1:a:0","-c:v","copy","-c:a","aac","-b:a","128k","-shortest","-movflags","+faststart",out],check=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+        subprocess.run([ffmpeg_path(),"-y","-i",silent,"-i",wav,"-map","0:v:0","-map","1:a:0","-c:v","copy","-c:a","aac","-b:a","128k","-t",str(sum(max(2,min(20,int(s.get("duration_seconds",5)))) for s in items)),"-movflags","+faststart",out],check=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
         print("CINE_NARRATION_INCLUDED Windows system voice",flush=True)
     else:
         shutil.copyfile(silent,out)
