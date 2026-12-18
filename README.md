@@ -147,8 +147,8 @@ The GitHub Pages interface now includes **Render with Blender**. The existing Ol
 
 ### One-time Windows setup
 1. Download the repository using GitHub → Code → Download ZIP and extract it.
-2. Open PowerShell in the extracted blender_bridge folder.
-3. Run py server.py and keep the terminal open.
+2. Open the extracted blender_bridge folder.
+3. Double-click start_bridge.bat and keep its window open.
 4. Open the CINE AI GitHub Pages website. Generate a storyboard, then click **Render with Blender**.
 5. If the bridge cannot find Blender, set the executable path before starting it:
    $env:BLENDER_EXE="C:\Program Files\Blender Foundation\Blender 5.2\blender.exe"
