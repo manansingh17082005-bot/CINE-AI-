@@ -126,3 +126,16 @@ Each scene includes a **Generate AI video clip** action for submitting that scen
 - Narrator voice selection now prioritizes installed `hi-IN` Hindi (India) voices and auto-selects one when available. If no Indian Hindi voice is installed, the UI explains how to add Hindi speech in Windows Settings.
 - Voice quality and availability depend on Windows and the browser's installed speech voices. For the most natural Hindi delivery, choose Hindi narration (Devanagari script) and preview before rendering. Hinglish remains available.
 - These backgrounds are procedurally drawn 2D environments in the browser renderer, not AI-generated photographic backgrounds. The ComfyUI 3D/video workflow remains a separate path.
+
+## Current interface update — 2026-12-18
+
+The CINE AI home screen has been simplified to a prompt-first animation studio. The visible controls are limited to:
+- Story prompt
+- Generation type: 2D Cartoon Story (default), 2D Stickman Animation, Block World Cartoon, Flat Vector Animation, or 3D AI Video Clips
+- Narration/story language selection
+- Aspect ratio
+- Duration
+
+The old advanced controls remain hidden for compatibility with the existing Ollama, ComfyUI, storyboard and browser-rendering code. The default 2D Cartoon Story direction uses original expressive illustrated characters, bright flat colors, simple backgrounds and connected multi-scene story planning. It does not copy Duolingo's owl or branded characters.
+
+The lightweight 2D modes are rendered procedurally in the browser; they are not individually generated AI image/video clips. Ollama is used for richer prompt-to-screenplay and scene planning when it is running. The 3D AI Video Clips option still requires a compatible ComfyUI video workflow and model. The browser renderer can export a video after the storyboard is created. Keep the laptop's memory limits in mind: prefer 2D Cartoon Story on an 8 GB RAM / integrated-graphics machine.
