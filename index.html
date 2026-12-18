@@ -462,7 +462,7 @@ async function renderAnimatedFilm(){
  const types=['video/webm;codecs=vp8','video/webm;codecs=vp9','video/webm','video/mp4;codecs=avc1.42E01E','video/mp4'],mime=types.find(type=>MediaRecorder.isTypeSupported(type));
  if(!mime){$('renderStatus').textContent='This browser cannot record a supported video format.';return}
  if(filmOutputUrl){URL.revokeObjectURL(filmOutputUrl);filmOutputUrl=null}
- let displayStream=null,canvasStream=null,recordingStream=null,recorder;
+ let displayStream=null,canvasStream=null,recordingStream=null,recorder,videoTrack=null;
  if(script){
   if(!navigator.mediaDevices?.getDisplayMedia){$('renderStatus').textContent='This browser cannot include computer speech in the download. Try current Chrome or Edge.';return}
   $('renderStatus').textContent='Choose This tab in the share window and turn on Share tab audio to add the computer voice.';
@@ -474,7 +474,7 @@ async function renderAnimatedFilm(){
  canvas.style.display='block';
  try{drawAnimatedFrame(ctx,canvas,scenes[0],0,scenes.length,0,durations[0]);}catch(e){canvas.style.display='none';$('renderStatus').textContent='Could not draw the first animation frame: '+e.message;return}
  try{
-  canvasStream=canvas.captureStream(0);let videoTrack=canvasStream.getVideoTracks()[0];if(!videoTrack||typeof videoTrack.requestFrame!=='function'){canvasStream.getTracks().forEach(t=>t.stop());canvasStream=canvas.captureStream(24);videoTrack=canvasStream.getVideoTracks()[0];}const sharedAudioTracks=displayStream?displayStream.getAudioTracks().filter(track=>track.readyState==='live'):[];sharedAudioTracks.forEach(track=>{track.enabled=true;try{track.contentHint='speech'}catch{}});recordingStream=new MediaStream([...canvasStream.getVideoTracks(),...sharedAudioTracks]);
+  canvasStream=canvas.captureStream(0);videoTrack=canvasStream.getVideoTracks()[0];if(!videoTrack||typeof videoTrack.requestFrame!=='function'){canvasStream.getTracks().forEach(t=>t.stop());canvasStream=canvas.captureStream(24);videoTrack=canvasStream.getVideoTracks()[0];}const sharedAudioTracks=displayStream?displayStream.getAudioTracks().filter(track=>track.readyState==='live'):[];sharedAudioTracks.forEach(track=>{track.enabled=true;try{track.contentHint='speech'}catch{}});recordingStream=new MediaStream([...canvasStream.getVideoTracks(),...sharedAudioTracks]);
   if(script&&!recordingStream.getAudioTracks().length)throw new Error('The shared tab audio track is missing. Re-render and enable Share tab audio.');
   try{recorder=new MediaRecorder(recordingStream,{mimeType:mime,videoBitsPerSecond:1300000,audioBitsPerSecond:128000})}catch{recorder=new MediaRecorder(recordingStream)}
  }catch(e){[canvasStream,displayStream,recordingStream].filter(Boolean).forEach(st=>st.getTracks().forEach(t=>t.stop()));$('renderStatus').textContent='Could not start video export: '+e.message;return}
