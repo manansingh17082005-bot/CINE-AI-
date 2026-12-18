@@ -139,3 +139,29 @@ The CINE AI home screen has been simplified to a prompt-first animation studio. 
 The old advanced controls remain hidden for compatibility with the existing Ollama, ComfyUI, storyboard and browser-rendering code. The default 2D Cartoon Story direction uses original expressive illustrated characters, bright flat colors, simple backgrounds and connected multi-scene story planning. It does not copy Duolingo's owl or branded characters.
 
 The lightweight 2D modes are rendered procedurally in the browser; they are not individually generated AI image/video clips. Ollama is used for richer prompt-to-screenplay and scene planning when it is running. The 3D AI Video Clips option still requires a compatible ComfyUI video workflow and model. The browser renderer can export a video after the storyboard is created. Keep the laptop's memory limits in mind: prefer 2D Cartoon Story on an 8 GB RAM / integrated-graphics machine.
+
+
+## V6: local Ollama + Blender visual rendering
+
+The GitHub Pages interface now includes **Render with Blender**. The existing Ollama planner still creates the screenplay and scene breakdown; the new local bridge sends that storyboard to Blender for procedural 2.5D cartoon scene rendering and MP4 assembly.
+
+### One-time Windows setup
+1. Download the repository using GitHub → Code → Download ZIP and extract it.
+2. Open PowerShell in the extracted blender_bridge folder.
+3. Run py server.py and keep the terminal open.
+4. Open the CINE AI GitHub Pages website. Generate a storyboard, then click **Render with Blender**.
+5. If the bridge cannot find Blender, set the executable path before starting it:
+   $env:BLENDER_EXE="C:\Program Files\Blender Foundation\Blender 5.2\blender.exe"
+6. Check bridge health at http://127.0.0.1:8765/health.
+
+### What this first Blender renderer does
+- Creates original procedural cartoon characters and simple illustrated environments.
+- Uses scene descriptions to vary the background palette.
+- Adds simple body bobbing and gesture animation.
+- Renders scene clips and assembles them into one MP4.
+- Uses Eevee, 12 FPS and reduced resolution as a hardware-conscious starting point.
+
+### Current limitations
+This is the first working integration layer, not a finished character-animation product. It does not yet create detailed custom character models from arbitrary prompts, accurate lip-sync, complex object interactions, or Duolingo-level facial acting. The initial character rig and actions are intentionally simple and will be expanded after testing on the target computer.
+
+The bridge is local-only and binds to 127.0.0.1. Do not expose port 8765 to the internet. Rendered clips, final MP4 and logs are stored under blender_bridge/jobs/.
