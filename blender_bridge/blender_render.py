@@ -81,7 +81,7 @@ def add_prop(item):
         bpy.ops.mesh.primitive_cylinder_add(vertices=24,radius=.09,depth=1,location=(.95,-.8,.05)); bpy.context.object.data.materials.append(dark)
         ball("Microphone ring",(.95,-.82,.55),(.40,.32,.09),silver)
 def render_scene(item,index,ratio,path):
-    clear(); scene=bpy.context.scene; scene.render.engine="BLENDER_EEVEE_NEXT"; scene.render.fps=12
+    clear(); scene=bpy.context.scene; scene.render.engine="BLENDER_EEVEE"; scene.render.fps=12
     scene.render.resolution_percentage=65; camera(ratio); accent=environment(item,index)
     parts=character(accent); duration=max(2,min(20,int(item.get("duration_seconds",5)))); end=duration*12
     animate(parts,1,end,item.get("action","")); add_prop(item); lights()
@@ -97,7 +97,7 @@ def main():
         path=os.path.join(folder,"scene_%02d.mp4"%i); frames=render_scene(item,i,ratio,path); clips.append((path,frames))
         print("CINE_PROGRESS %d"%int((i+1)/total*85),flush=True)
     # Assemble scene MP4s with Blender's sequence editor.
-    clear(); scene=bpy.context.scene; scene.render.engine="BLENDER_EEVEE_NEXT"; scene.render.fps=12
+    clear(); scene=bpy.context.scene; scene.render.engine="BLENDER_EEVEE"; scene.render.fps=12
     camera(ratio); scene.render.resolution_percentage=65; editor=scene.sequence_editor_create(); scene.render.use_sequencer=True; cursor=1
     for i,(path,frames) in enumerate(clips):
         editor.strips.new_movie("Scene %d"%(i+1),path,1,cursor); cursor+=frames
