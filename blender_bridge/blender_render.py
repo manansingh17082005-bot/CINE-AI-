@@ -212,7 +212,7 @@ try {
   foreach($line in $lines){ if($line -and $line.Trim()){ $s.Speak($line); Start-Sleep -Milliseconds 350 } }
 } finally { $s.Dispose() }
 '''
-    ps=ps.replace("__DATA__",encoded).replace("__LANG__",lang).replace("__WAV__",wav.replace("\\","\\\\"))
+    ps=ps.replace("__DATA__",encoded).replace("__LANG__",lang).replace("__WAV__",wav.replace("\\","/"))
     with open(script,"w",encoding="utf-8-sig") as f:f.write(ps)
     try:
         subprocess.run(["powershell","-NoProfile","-ExecutionPolicy","Bypass","-File",script],check=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=900)
