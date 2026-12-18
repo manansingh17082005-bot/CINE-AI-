@@ -98,7 +98,7 @@ def main():
         print("CINE_PROGRESS %d"%int((i+1)/total*85),flush=True)
     # Assemble scene MP4s with Blender's sequence editor.
     clear(); scene=bpy.context.scene; scene.render.engine="BLENDER_EEVEE_NEXT"; scene.render.fps=12
-    camera(ratio); scene.render.resolution_percentage=65; editor=scene.sequence_editor_create(); cursor=1
+    camera(ratio); scene.render.resolution_percentage=65; editor=scene.sequence_editor_create(); scene.render.use_sequencer=True; cursor=1
     for i,(path,frames) in enumerate(clips):
         editor.strips.new_movie("Scene %d"%(i+1),path,1,cursor); cursor+=frames
     scene.frame_start=1; scene.frame_end=cursor-1
