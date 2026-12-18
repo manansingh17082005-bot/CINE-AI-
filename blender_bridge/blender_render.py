@@ -1,5 +1,5 @@
 """CINE AI procedural 2.5D cartoon renderer for Blender."""
-import bpy, json, math, os, sys
+import bpy, json, math, os, sys, shutil, subprocess
 def get_args():
     a=sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else []
     if len(a)<2: raise RuntimeError("Need storyboard.json and output.mp4 after --")
@@ -80,15 +80,24 @@ def add_prop(item):
         ball("Microphone head",(.95,-.8,.75),(.38,.3,.55),dark)
         bpy.ops.mesh.primitive_cylinder_add(vertices=24,radius=.09,depth=1,location=(.95,-.8,.05)); bpy.context.object.data.materials.append(dark)
         ball("Microphone ring",(.95,-.82,.55),(.40,.32,.09),silver)
+def ffmpeg_path():
+    exe=shutil.which("ffmpeg")
+    if not exe: raise RuntimeError("FFmpeg was not found in PATH. Install FFmpeg and reopen the bridge terminal.")
+    return exe
+def encode_frames(prefix,frames,path):
+    cmd=[ffmpeg_path(),"-y","-framerate","12","-start_number","1","-i",prefix+"%04d.png","-frames:v",str(frames),"-c:v","libx264","-preset","ultrafast","-pix_fmt","yuv420p","-movflags","+faststart",path]
+    subprocess.run(cmd,check=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
 def render_scene(item,index,ratio,path):
     clear(); scene=bpy.context.scene; scene.render.engine="BLENDER_EEVEE"; scene.render.fps=12
     scene.render.resolution_percentage=65; camera(ratio); accent=environment(item,index)
     parts=character(accent); duration=max(2,min(20,int(item.get("duration_seconds",5)))); end=duration*12
     animate(parts,1,end,item.get("action","")); add_prop(item); lights()
     scene.frame_start=1; scene.frame_end=end; scene.frame_set(1)
-    scene.render.image_settings.file_format="FFMPEG"; scene.render.ffmpeg.format="MPEG4"; scene.render.ffmpeg.codec="H264"
-    scene.render.ffmpeg.constant_rate_factor="MEDIUM"; scene.render.filepath=path
+    scene.render.image_settings.file_format="PNG"
+    prefix=os.path.splitext(path)[0]+"_"
+    scene.render.filepath=prefix
     bpy.ops.render.render(animation=True)
+    encode_frames(prefix,end,path)
     return end
 def main():
     inp,out=get_args(); data=json.load(open(inp,encoding="utf-8")); items=data["scenes"]; ratio=data.get("aspect_ratio","16:9")
@@ -96,13 +105,11 @@ def main():
     for i,item in enumerate(items):
         path=os.path.join(folder,"scene_%02d.mp4"%i); frames=render_scene(item,i,ratio,path); clips.append((path,frames))
         print("CINE_PROGRESS %d"%int((i+1)/total*85),flush=True)
-    # Assemble scene MP4s with Blender's sequence editor.
-    clear(); scene=bpy.context.scene; scene.render.engine="BLENDER_EEVEE"; scene.render.fps=12
-    camera(ratio); scene.render.resolution_percentage=65; editor=scene.sequence_editor_create(); scene.render.use_sequencer=True; cursor=1
-    for i,(path,frames) in enumerate(clips):
-        editor.strips.new_movie("Scene %d"%(i+1),path,1,cursor); cursor+=frames
-    scene.frame_start=1; scene.frame_end=cursor-1
-    scene.render.image_settings.file_format="FFMPEG"; scene.render.ffmpeg.format="MPEG4"; scene.render.ffmpeg.codec="H264"
-    scene.render.filepath=out; bpy.ops.render.render(animation=True)
+    # Join encoded scene clips using system FFmpeg.
+    concat=os.path.join(folder,"clips.txt")
+    with open(concat,"w",encoding="utf-8") as f:
+        for path,frames in clips:
+            f.write("file '%s'\\n"%os.path.abspath(path).replace("\\\\","/").replace("'","'\\\\''"))
+    subprocess.run([ffmpeg_path(),"-y","-f","concat","-safe","0","-i",concat,"-c","copy","-movflags","+faststart",out],check=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     print("CINE_PROGRESS 100",flush=True)
 if __name__=="__main__": main()
