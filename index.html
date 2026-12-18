@@ -459,7 +459,7 @@ async function renderAnimatedFilm(){
  if(!window.MediaRecorder||!canvas.captureStream){$('renderStatus').textContent='Video export is not supported here. Try current Chrome or Edge.';return}
  const voice=speechSynthesis.getVoices().find(v=>v.voiceURI===$('narrationVoice').value);
  if(script&&!voice){$('narrationStatus').textContent='No installed voice is available. Add a voice in your computer settings, then reload this page.';return}
- const types=['video/mp4;codecs=avc1.42E01E','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'],mime=types.find(type=>MediaRecorder.isTypeSupported(type));
+ const types=['video/webm;codecs=vp8','video/webm;codecs=vp9','video/webm','video/mp4;codecs=avc1.42E01E','video/mp4'],mime=types.find(type=>MediaRecorder.isTypeSupported(type));
  if(!mime){$('renderStatus').textContent='This browser cannot record a supported video format.';return}
  if(filmOutputUrl){URL.revokeObjectURL(filmOutputUrl);filmOutputUrl=null}
  let displayStream=null,canvasStream=null,recordingStream=null,recorder;
@@ -471,12 +471,14 @@ async function renderAnimatedFilm(){
   if(!displayStream.getAudioTracks().length){displayStream.getTracks().forEach(t=>t.stop());$('renderStatus').textContent='No tab audio was shared. Choose This tab and enable Share tab audio, then try again.';return}
  }
  const scenes=storyboard.scenes,durations=scenes.map(s=>Math.max(2,Number(s.duration_seconds)||8)),total=durations.reduce((a,b)=>a+b,0),chunks=[];
+ canvas.style.display='block';
+ try{drawAnimatedFrame(ctx,canvas,scenes[0],0,scenes.length,0,durations[0]);}catch(e){canvas.style.display='none';$('renderStatus').textContent='Could not draw the first animation frame: '+e.message;return}
  try{
-  canvasStream=canvas.captureStream(15);const sharedAudioTracks=displayStream?displayStream.getAudioTracks().filter(track=>track.readyState==='live'):[];sharedAudioTracks.forEach(track=>{track.enabled=true;try{track.contentHint='speech'}catch{}});recordingStream=new MediaStream([...canvasStream.getVideoTracks(),...sharedAudioTracks]);
+  canvasStream=canvas.captureStream(0);let videoTrack=canvasStream.getVideoTracks()[0];if(!videoTrack||typeof videoTrack.requestFrame!=='function'){canvasStream.getTracks().forEach(t=>t.stop());canvasStream=canvas.captureStream(24);videoTrack=canvasStream.getVideoTracks()[0];}const sharedAudioTracks=displayStream?displayStream.getAudioTracks().filter(track=>track.readyState==='live'):[];sharedAudioTracks.forEach(track=>{track.enabled=true;try{track.contentHint='speech'}catch{}});recordingStream=new MediaStream([...canvasStream.getVideoTracks(),...sharedAudioTracks]);
   if(script&&!recordingStream.getAudioTracks().length)throw new Error('The shared tab audio track is missing. Re-render and enable Share tab audio.');
   try{recorder=new MediaRecorder(recordingStream,{mimeType:mime,videoBitsPerSecond:1300000,audioBitsPerSecond:128000})}catch{recorder=new MediaRecorder(recordingStream)}
  }catch(e){[canvasStream,displayStream,recordingStream].filter(Boolean).forEach(st=>st.getTracks().forEach(t=>t.stop()));$('renderStatus').textContent='Could not start video export: '+e.message;return}
- canvas.style.display='block';$('filmOutput').innerHTML='';$('renderFilm').disabled=true;$('cancelFilm').disabled=false;
+ $('filmOutput').innerHTML='';$('renderFilm').disabled=true;$('cancelFilm').disabled=false;
  $('renderStatus').textContent='Rendering '+Math.round(total)+' seconds'+(script?' with the computer voice · keep this tab open.':' · keep this tab open.');
  $('filmProgressBar').style.width='0';activeFilm={cancelled:false};let speechEnded=!script,speechError='';
  recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
@@ -495,7 +497,7 @@ async function renderAnimatedFilm(){
   $('renderStatus').textContent=wasCancelled?'Stopped early · partial video available.':speechError?'Finished with a speech warning: '+speechError:'Finished · '+Math.round(total)+' seconds'+(script?' · computer voice included':' · no voice track');
   $('filmProgressBar').style.width=wasCancelled?'0':'100%';activeFilm=null;
  };
- try{recorder.start(1000)}catch(e){[canvasStream,displayStream,recordingStream].filter(Boolean).forEach(st=>st.getTracks().forEach(t=>t.stop()));canvas.style.display='none';$('renderFilm').disabled=false;$('cancelFilm').disabled=true;$('renderStatus').textContent='Could not start video export: '+e.message;activeFilm=null;return}
+ try{recorder.start(1000);if(videoTrack?.requestFrame)videoTrack.requestFrame()}catch(e){[canvasStream,displayStream,recordingStream].filter(Boolean).forEach(st=>st.getTracks().forEach(t=>t.stop()));canvas.style.display='none';$('renderFilm').disabled=false;$('cancelFilm').disabled=true;$('renderStatus').textContent='Could not start video export: '+e.message;activeFilm=null;return}
  if(script){
   speechSynthesis.cancel();$('narrationStatus').textContent='Scene-by-scene narration is queued with the video.';
  }
@@ -505,7 +507,7 @@ async function renderAnimatedFilm(){
   if(activeFilm.cancelled||recorder.state!=='recording'){if(recorder.state==='recording')recorder.stop();return}
   const elapsed=(now-started)/1000;let remaining=elapsed,index=0;
   while(index<durations.length-1&&remaining>=durations[index]){remaining-=durations[index];index++}
-  remaining=elapsed>=total?Math.max(0,durations[index]-0.5):Math.min(remaining,durations[index]);if(script&&index!==lastSpokenScene){lastSpokenScene=index;const line=(scenes[index].narration||'').trim();if(line){const part=new SpeechSynthesisUtterance(line);part.voice=voice;part.lang=voice.lang;part.rate=1.06;part.pitch=1.08;activeSpeech=part;part.onerror=e=>{speechError=e.error||'Scene narration failed.'};speechSynthesis.speak(part);}}drawAnimatedFrame(ctx,canvas,scenes[index],index,scenes.length,remaining,durations[index]);
+  remaining=elapsed>=total?Math.max(0,durations[index]-0.5):Math.min(remaining,durations[index]);if(script&&index!==lastSpokenScene){lastSpokenScene=index;const line=(scenes[index].narration||'').trim();if(line){const part=new SpeechSynthesisUtterance(line);part.voice=voice;part.lang=voice.lang;part.rate=1.06;part.pitch=1.08;activeSpeech=part;part.onerror=e=>{speechError=e.error||'Scene narration failed.'};speechSynthesis.speak(part);}}drawAnimatedFrame(ctx,canvas,scenes[index],index,scenes.length,remaining,durations[index]);if(videoTrack?.requestFrame)videoTrack.requestFrame();
   if(elapsed>=total&&(!script||(!speechSynthesis.speaking&&!speechSynthesis.pending))){recorder.stop();return}
   if(now-lastUi>500){$('filmProgressBar').style.width=Math.min(99,elapsed/total*100)+'%';$('renderStatus').textContent=elapsed>=total&&script&&(speechSynthesis.speaking||speechSynthesis.pending)?'Finishing scene narration…':'Rendering scene '+(index+1)+' of '+scenes.length+' · '+Math.floor(elapsed)+' / '+Math.ceil(total)+' sec';lastUi=now}
   requestAnimationFrame(frame)
