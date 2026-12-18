@@ -109,7 +109,7 @@ def create_mascot():
         sphere("Eye pupil",(x+.025,-.88,2.58),(.075,.045,.12),iris)
         sphere("Eye sparkle",(x+.05,-.925,2.64),(.027,.018,.035),white)
     # smile as a small curved-looking dark oval
-    sphere("Friendly smile",(0,-.835,2.25),(.19,.035,.065),mouth)
+    parts["mouth"]=sphere("Animated speaking mouth",(0,-.835,2.25),(.19,.035,.065),mouth)
     sphere("Hoodie badge",(-.34,-.51,1.75),(.12,.04,.12),accent)
     parts["left_arm"]=sphere("Mascot left sleeve",(-.78,-.25,1.68),(.25,.27,.68),hoodie)
     parts["right_arm"]=sphere("Mascot right sleeve",(.78,-.25,1.68),(.25,.27,.68),hoodie)
@@ -146,7 +146,7 @@ def add_explainer_props(item,index):
             angle=i*math.tau/12
             sphere("Expansion particle",(3.2+math.cos(angle)*1.5,.1,3.9+math.sin(angle)*1.5),(.10,.08,.10),random.choice((yellow,blue,coral,white)))
 
-def animate_mascot(parts,start,end,action,index):
+def animate_mascot(parts,start,end,action,index,has_narration=False):
     action=(action or "").lower()
     # Continuous gentle idle + scene-specific point, walk, jump or discovery gestures.
     for obj in parts.values():
@@ -170,6 +170,12 @@ def animate_mascot(parts,start,end,action,index):
         obj=parts["torso"]; base=obj.location.copy()
         for frame,z in ((start,0),(max(start+1,(start+end)//2),.65),(end,0)):
             obj.location=(base.x,base.y,base.z+z); obj.keyframe_insert(data_path="location",frame=frame)
+    if has_narration and "mouth" in parts:
+        mouth=parts["mouth"]; base=mouth.scale.copy()
+        for frame in range(start,end+1,6):
+            mouth.scale=(base.x,base.y,base.z*(2.0 if (frame//6)%2 else .55))
+            mouth.keyframe_insert(data_path="scale",frame=frame)
+        mouth.scale=base; mouth.keyframe_insert(data_path="scale",frame=end)
 
 def render_scene(item,index,ratio,path):
     clear(); scene=bpy.context.scene; scene.render.engine="BLENDER_EEVEE"; scene.render.fps=12
@@ -177,7 +183,7 @@ def render_scene(item,index,ratio,path):
     space_background(item,index)
     parts=create_mascot(); add_explainer_props(item,index)
     duration=max(2,min(20,int(item.get("duration_seconds",5)))); end=duration*12
-    animate_mascot(parts,1,end,item.get("action",""),index)
+    animate_mascot(parts,1,end,item.get("action",""),index,bool(item.get("narration") or item.get("dialogue")))
     scene.frame_start=1; scene.frame_end=end; scene.frame_set(1)
     scene.render.image_settings.file_format="PNG"; scene.render.image_settings.color_mode="RGB"
     prefix=os.path.splitext(path)[0]+"_"; scene.render.filepath=prefix
