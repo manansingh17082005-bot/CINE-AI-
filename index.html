@@ -28,7 +28,7 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:1px solid
 <button class="primary" id="generate">✦ Generate my scenes</button><div id="progress" class="hide"><div id="bar"></div></div><div id="status" class="small" style="margin-top:10px" aria-live="polite">Ready. Enter a story prompt to begin.</div>
 <div class="small" style="margin-top:12px">Recommended: 2D Cartoon Story. It uses lightweight browser animation rather than rendering a heavy AI video model for every frame.</div></section>
 <section class="card" id="production"><div class="row"><div><div class="eyebrow">YOUR STORYBOARD</div><h3 style="margin:5px 0">Scenes created for your story</h3><p class="small">CINE AI keeps the characters and story direction consistent from scene to scene.</p></div><span class="pill" id="sceneBadge">0 scenes</span></div>
-<div id="results" class="empty">Your scenes will appear here after you generate a story.</div><button class="primary" id="renderFilm" disabled>▶ Render animated video</button>
+<div id="results" class="empty">Your scenes will appear here after you generate a story.</div><button class="primary" id="renderFilm" disabled>▶ Preview browser animation (optional)</button>
 <div class="row" style="margin-top:9px"><button id="cancelFilm" disabled>Stop rendering</button><span id="renderStatus" class="small">Create your scenes first.</span></div>
 <div id="filmProgress"><div id="filmProgressBar"></div></div><canvas id="filmPreview" width="960" height="540"></canvas><div id="filmOutput" style="margin-top:12px"></div></section>
 <div class="footer">CINE AI · Original illustrated stories · Lightweight 2D animation</div>
@@ -520,7 +520,7 @@ async function renderAnimatedFilm(){
 (function installBlenderBridge(){
  const button=document.createElement('button');
  button.id='renderWithBlender'; button.className='primary';
- button.textContent='🎬 Render with Blender';
+ button.textContent='🎬 Render final cartoon + voice (Blender)';
  button.style.cssText='width:100%;padding:14px;font-size:16px;margin-top:10px;background:#62d5a5;border-color:#62d5a5;color:#10231b';
  const status=document.createElement('div'); status.id='blenderBridgeStatus'; status.className='small'; status.style.cssText='margin-top:9px;white-space:pre-wrap';
  const output=document.createElement('div'); output.id='blenderBridgeOutput'; output.style.marginTop='12px';
@@ -549,7 +549,7 @@ async function renderAnimatedFilm(){
      const url=base+data.video;
      const video=document.createElement('video'); video.controls=true; video.playsInline=true; video.src=url; video.style.cssText='width:100%;max-height:480px;border-radius:12px;background:#10141d';
      const link=document.createElement('a'); link.href=url; link.download=(storyboard.title||'cine-ai-film').replace(/[^a-z0-9_-]+/gi,'-')+'.mp4'; link.textContent='Download Blender MP4'; link.className='primary'; link.style.cssText='display:inline-block;padding:12px 16px;border-radius:10px;text-decoration:none;margin-top:10px;color:#10231b';
-     output.append(video,document.createElement('br'),link); status.textContent='Blender render complete.'; done=true;
+     output.append(video,document.createElement('br'),link); status.textContent='Final cartoon render complete · mascot animation and narration audio included when a Windows voice is available.'; done=true;
     }
    }
   }catch(error){status.textContent='Blender render unavailable: '+error.message+'\nStart the local bridge with py server.py inside the blender_bridge folder. See blender_bridge/README.md.';}
